@@ -15,7 +15,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.mollyfinans.mollyfinans"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -29,11 +28,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // DEĞİŞİKLİK (2026-12-25): Yayın sürümü kendi anahtarımızla imzalanıyor.
+    // Neden: güncellemelerin eski sürümün üzerine kurulabilmesi için imza hep aynı kalmalı.
+    // ESKİ: buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
+    val keystorePath = System.getenv("KEYSTORE_PATH")
+    if (keystorePath != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Anahtar yoksa APK imzasız kalır; yanlışlıkla deneme anahtarı kullanılmaz.
+            signingConfig = if (keystorePath != null) signingConfigs.getByName("release") else null
         }
     }
 }

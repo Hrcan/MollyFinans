@@ -75,6 +75,9 @@ class AppController extends ChangeNotifier {
         item,
       ]));
 
+  Future<bool> deleteRecurring(String id) =>
+      _update((d) => d.copyWith(recurring: d.recurring.where((r) => r.id != id).toList()));
+
   Future<bool> _changeRecurring(String id, RecurringItem Function(RecurringItem) f) =>
       _update((d) => d.copyWith(recurring: [for (final r in d.recurring) r.id == id ? f(r) : r]));
 
