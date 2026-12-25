@@ -68,12 +68,40 @@ class AppController extends ChangeNotifier {
   Future<bool> deleteEntry(String id) =>
       _update((d) => d.copyWith(entries: d.entries.where((e) => e.id != id).toList()));
 
+  // DEĞİŞİKLİK (2026-12-25): Kayıt sırasında var olan işlemler ödemelere bağlanabiliyor.
+  // Neden: çift sayımı önlemek. ESKİ: saveRecurring(RecurringItem item) yalnızca kaydı yazıyordu.
   /// Yeni düzenli kaydı ekler veya aynı kimlikli kaydı günceller.
-  Future<bool> saveRecurring(RecurringItem item) => _update((d) => d.copyWith(recurring: [
-        for (final r in d.recurring)
-          if (r.id != item.id) r,
-        item,
-      ]));
+  /// [links]: işlem kimliği ve o işlemin karşıladığı vade.
+  Future<bool> saveRecurring(RecurringItem item, {Map<String, DateTime> links = const {}}) =>
+      _update((d) => d.copyWith(
+            recurring: [
+              for (final r in d.recurring)
+                if (r.id != item.id) r,
+              item,
+            ],
+            entries: [
+              for (final e in d.entries)
+                links.containsKey(e.id) ? _linked(e, item, links[e.id]!) : e,
+            ],
+          ));
+
+  MoneyEntry _linked(MoneyEntry e, RecurringItem item, DateTime due) => MoneyEntry(
+        id: e.id,
+        kind: e.kind,
+        amountKurus: e.amountKurus,
+        date: e.date,
+        categoryId: e.categoryId,
+        note: e.note,
+        recurringId: item.id,
+        dueDate: due,
+      );
+
+  /// Var olan işlemi [due] ödemesi sayar; yeni işlem oluşturmaz.
+  Future<bool> linkPayment(String entryId, RecurringItem item, DateTime due) => _update((d) {
+        if (d.entries.any((e) => e.recurringId == item.id && e.dueDate == due)) return null;
+        return d.copyWith(
+            entries: [for (final e in d.entries) e.id == entryId ? _linked(e, item, due) : e]);
+      });
 
   Future<bool> deleteRecurring(String id) =>
       _update((d) => d.copyWith(recurring: d.recurring.where((r) => r.id != id).toList()));
@@ -101,6 +129,7 @@ class AppController extends ChangeNotifier {
             ],
             categoryId: r.categoryId,
             status: r.status,
+            trackedFrom: r.trackedFrom,
           ));
 
   Future<bool> markPaid(RecurringItem item, DateTime due) => _update((d) {

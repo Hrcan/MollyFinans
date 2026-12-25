@@ -3,6 +3,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_controller.dart';
 import 'categories.dart';
+import 'format.dart';
 import 'theme.dart';
 
 /// Denetleyiciyi alt ekranlara taşır; veri değişince ekranlar yenilenir.
@@ -27,8 +28,9 @@ class PageBody extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: ListView(
-              // Alttaki boşluk ekleme düğmesinin son satırı kapatmasını önler.
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 104),
+              // DEĞİŞİKLİK (2026-12-25): Ekleme düğmesi artık listenin dışında.
+              // ESKİ: padding: const EdgeInsets.fromLTRB(16, 20, 16, 104),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
               children: children,
             ),
           ),
@@ -163,3 +165,28 @@ Future<bool> confirm(BuildContext context,
       ),
     ) ??
     false;
+
+/// Evet/hayır sorusu; pencere kapatılırsa null döner ve işlem yapılmaz.
+Future<bool?> askYesNo(BuildContext context,
+        {required String title, required String body, required String yes, required String no}) =>
+    showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(yes)),
+        ],
+      ),
+    );
+
+/// Girilmiş bir işlemin düzenli ödemenin kendisi olup olmadığını sorar.
+Future<bool?> askSamePayment(BuildContext context, MoneyEntry e, RecurringItem item, DateTime due) =>
+    askYesNo(context,
+        title: 'Aynı ödeme mi?',
+        body: '${formatDate(e.date)} tarihli ${formatKurus(e.amountKurus)} işlem, '
+            '"${item.name}" kaydının ${formatDate(due)} ödemesi olabilir. '
+            'Aynıysa bir kez sayılır.',
+        yes: 'Evet, aynı işlem',
+        no: 'Hayır, ayrı');

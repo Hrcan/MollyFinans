@@ -96,6 +96,7 @@ class RecurringItem {
     required List<PriceChange> prices,
     required this.categoryId,
     this.status = RecurringStatus.active,
+    this.trackedFrom,
   }) : prices = List.unmodifiable([...prices]..sort((a, b) => a.from.compareTo(b.from))) {
     if (prices.isEmpty) throw const FormatException('Düzenli kaydın fiyatı yok');
   }
@@ -112,11 +113,16 @@ class RecurringItem {
   final String categoryId;
   final RecurringStatus status;
 
+  // DEĞİŞİKLİK (2026-12-25): trackedFrom alanı eklendi. Neden: geçmiş tarih seçilen yeni
+  // abonelik "15 gün gecikti" görünüyordu. ESKİ: bu alan yoktu; alanı olmayan veri de okunur.
+  /// Bu günden önceki vadeler takip edilmez; ödeme günü yine [firstDate]'ten gelir.
+  final DateTime? trackedFrom;
+
   /// Verilen gündeki fiyat; ilk fiyattan öncesi için ilk fiyat kullanılır.
   int priceOn(DateTime day) =>
       prices.lastWhere((p) => !p.from.isAfter(day), orElse: () => prices.first).amountKurus;
 
-  RecurringItem copyWith({RecurringStatus? status}) => RecurringItem(
+  RecurringItem copyWith({RecurringStatus? status, DateTime? trackedFrom}) => RecurringItem(
         id: id,
         name: name,
         kind: kind,
@@ -126,6 +132,7 @@ class RecurringItem {
         prices: prices,
         categoryId: categoryId,
         status: status ?? this.status,
+        trackedFrom: trackedFrom ?? this.trackedFrom,
       );
 
   Map<String, dynamic> toJson() => {
@@ -138,6 +145,7 @@ class RecurringItem {
         'prices': [for (final p in prices) p.toJson()],
         'categoryId': categoryId,
         'status': status.name,
+        if (trackedFrom != null) 'trackedFrom': _dateToJson(trackedFrom!),
       };
 
   factory RecurringItem.fromJson(Map<String, dynamic> j) => RecurringItem(
@@ -152,6 +160,7 @@ class RecurringItem {
         ],
         categoryId: j['categoryId'] as String,
         status: RecurringStatus.values.byName(j['status'] as String),
+        trackedFrom: j['trackedFrom'] == null ? null : _dateFromJson(j['trackedFrom']),
       );
 }
 

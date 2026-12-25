@@ -66,11 +66,23 @@ class _ShellState extends State<_Shell> {
       _ => const SettingsScreen(),
     };
     void select(int i) => setState(() => _index = i);
+    final addLabel = _index == 2 ? 'Düzenli kayıt ekle' : 'İşlem ekle';
+    void add() => _index == 2 ? openRecurringForm(context) : openEntryForm(context);
+    final colors = MollyColors.of(context);
     return Scaffold(
       body: wide
           ? Row(children: [
               SafeArea(
                 child: NavigationRail(
+                  leading: _index == 3
+                      ? null
+                      : FloatingActionButton(
+                          key: const Key('add'),
+                          tooltip: addLabel,
+                          elevation: 0,
+                          onPressed: add,
+                          child: const Icon(Icons.add),
+                        ),
                   labelType: NavigationRailLabelType.all,
                   selectedIndex: _index,
                   onDestinationSelected: select,
@@ -85,22 +97,35 @@ class _ShellState extends State<_Shell> {
           : page,
       bottomNavigationBar: wide
           ? null
-          : NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: select,
-              destinations: [
-                for (final (label, icon) in _tabs)
-                  NavigationDestination(icon: Icon(icon), label: label),
-              ],
-            ),
-      floatingActionButton: _index == 3
-          ? null
-          : FloatingActionButton(
-              key: const Key('add'),
-              tooltip: _index == 2 ? 'Düzenli kayıt ekle' : 'İşlem ekle',
-              onPressed: () => _index == 2 ? openRecurringForm(context) : openEntryForm(context),
-              child: const Icon(Icons.add),
-            ),
+          // DEĞİŞİKLİK (2026-12-25): Ekleme düğmesi menünün üstünde sabit satırda (tablette yan menüde).
+          // Neden: yüzen düğme tutarların ve "Ödendi" düğmesinin üstünü kapatıyordu.
+          // ESKİ: floatingActionButton: _index == 3 ? null : FloatingActionButton(
+          //     key: const Key('add'), onPressed: ..., child: const Icon(Icons.add)),
+          : Column(mainAxisSize: MainAxisSize.min, children: [
+              if (_index != 3)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: FilledButton.icon(
+                    key: const Key('add'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.coin,
+                      foregroundColor: colors.onCoin,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: add,
+                    icon: const Icon(Icons.add),
+                    label: Text(addLabel),
+                  ),
+                ),
+              NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: select,
+                destinations: [
+                  for (final (label, icon) in _tabs)
+                    NavigationDestination(icon: Icon(icon), label: label),
+                ],
+              ),
+            ]),
     );
   }
 }

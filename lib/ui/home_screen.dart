@@ -3,6 +3,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/schedule.dart';
 import '../domain/summary.dart';
+import '../state/app_controller.dart';
 import 'categories.dart';
 import 'format.dart';
 import 'forms.dart';
@@ -124,8 +125,10 @@ class _Upcoming extends StatelessWidget {
                   ? TextStyle(color: MollyColors.of(context).expense, fontWeight: FontWeight.w600)
                   : null),
           trailing: OutlinedButton(
-            onPressed: () => runAction(context, app.markPaid(p.item, p.due),
-                success: '${p.item.name} işlemlere eklendi'),
+            // DEĞİŞİKLİK (2026-12-25): Önce aynı ödemenin elle girilip girilmediği soruluyor.
+            // Neden: çift sayım. ESKİ: onPressed: () => runAction(context, app.markPaid(p.item, p.due),
+            //     success: '${p.item.name} işlemlere eklendi'),
+            onPressed: () => _markPaid(context, app, p),
             child: Text(p.item.kind == EntryKind.income ? 'Geldi' : 'Ödendi'),
           ),
         ),
@@ -134,19 +137,44 @@ class _Upcoming extends StatelessWidget {
   }
 }
 
+Future<void> _markPaid(BuildContext context, AppController app, DuePayment p) async {
+  final match = findMatchingEntry(app.data, p.item, p.due);
+  final same = match == null ? false : await askSamePayment(context, match, p.item, p.due);
+  if (same == null || !context.mounted) return;
+  await runAction(
+      context,
+      match != null && same
+          ? app.linkPayment(match.id, p.item, p.due)
+          : app.markPaid(p.item, p.due),
+      success: same ? '${p.item.name} var olan işleme bağlandı' : '${p.item.name} işlemlere eklendi');
+}
+
 class _Recent extends StatelessWidget {
   const _Recent();
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final list = [...app.data.entries]..sort((a, b) => b.date.compareTo(a.date));
+    // DEĞİŞİKLİK (2026-12-25): İleri tarihli işlemler ayrı başlıkta. Neden: ocak maaşı listede
+    // görünüyor ama aralık gelirine girmediği için kafa karıştırıyordu.
+    // ESKİ: final list = [...app.data.entries]..sort((a, b) => b.date.compareTo(a.date));
+    final list = app.data.entries.where((e) => !e.date.isAfter(app.today)).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final future = app.data.entries.where((e) => e.date.isAfter(app.today)).toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SectionTitle('Son işlemler'),
       if (list.isEmpty) const EmptyHint('Henüz işlem yok. Artı düğmesiyle ilk gelirini veya giderini ekle.'),
       for (final e in list.take(5))
         EntryTile(
             entry: e, subtitle: formatDate(e.date), onTap: () => openEntryForm(context, entry: e)),
+      if (future.isNotEmpty) ...[
+        const SectionTitle('İleri tarihli işlemler'),
+        const EmptyHint('Bunlar günü geldiğinde toplamlara girer.'),
+        for (final e in future.take(5))
+          EntryTile(
+              entry: e, subtitle: formatDate(e.date), onTap: () => openEntryForm(context, entry: e)),
+      ],
     ]);
   }
 }

@@ -18,3 +18,8 @@ String describeDue(DateTime due, DateTime today) {
     _ => '$days gün sonra',
   };
 }
+
+// DEĞİŞİKLİK (2026-12-25): entries_screen.dart dosyasından taşındı; kategori tahmini de kullanıyor.
+/// Türkçe büyük/küçük harfe duyarsız karşılaştırma için (İ/ı ayrımı).
+String foldTurkish(String s) =>
+    s.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase().replaceAll('ı', 'i');

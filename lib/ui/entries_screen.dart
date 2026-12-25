@@ -6,10 +6,6 @@ import 'format.dart';
 import 'forms.dart';
 import 'widgets.dart';
 
-/// Türkçe büyük/küçük harfe duyarsız arama için (İ/ı ayrımı).
-String foldTurkish(String s) =>
-    s.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase().replaceAll('ı', 'i');
-
 class EntriesScreen extends StatefulWidget {
   const EntriesScreen({super.key});
   @override

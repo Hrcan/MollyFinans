@@ -5,10 +5,11 @@ import '../data/app_store.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_controller.dart';
+import 'amount_formatter.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const appVersion = '0.1.0';
+const appVersion = '0.1.1';
 
 /// Yedek dosyası seçtirir ve onaydan sonra geri yükler. Dosya geçersizse
 /// mevcut kayıtlara dokunmaz.
@@ -127,6 +128,7 @@ class _OpeningBalanceDialogState extends State<_OpeningBalanceDialog> {
   late bool _debt = widget.value < 0;
   late final _text = TextEditingController(
       text: widget.value == 0 ? '' : formatPlain(widget.value.abs()));
+  final _formatter = AmountFormatter();
   String? _error;
 
   @override
@@ -162,6 +164,7 @@ class _OpeningBalanceDialogState extends State<_OpeningBalanceDialog> {
             ),
             TextField(
               controller: _text,
+              inputFormatters: [_formatter],
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: 'Tutar', suffixText: '₺', errorText: _error),
             ),
