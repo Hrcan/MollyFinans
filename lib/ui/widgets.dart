@@ -83,7 +83,11 @@ class AmountRow extends StatelessWidget {
         child: Row(children: [
           Expanded(child: Text(label, style: style)),
           const SizedBox(width: 12),
-          Flexible(child: MoneyText(amount, style: style)),
+          // DEĞİŞİKLİK (2026-12-25): Tutar sağa yaslandı. Neden: tutarlar alt alta hizasızdı.
+          // ESKİ: Flexible(child: MoneyText(amount, style: style)),
+          Flexible(
+              child: Align(
+                  alignment: Alignment.centerRight, child: MoneyText(amount, style: style))),
         ]),
       );
 }

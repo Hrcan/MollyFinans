@@ -98,9 +98,13 @@ class _RecurringTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                 const SizedBox(width: 8),
+                // DEĞİŞİKLİK (2026-12-25): Tutar sağa yaslandı. Neden: tutarlar alt alta hizasızdı.
+                // ESKİ: Flexible(child: MoneyText(formatKurus(yearly), style: ...)),
                 Flexible(
-                    child: MoneyText(formatKurus(yearly),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                    child: Align(
+                        alignment: Alignment.centerRight,
+                        child: MoneyText(formatKurus(yearly),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)))),
               ]),
               if (share != null)
                 Padding(

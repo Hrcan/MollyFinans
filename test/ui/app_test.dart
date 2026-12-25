@@ -4,6 +4,7 @@ import 'package:mollyfinans/data/app_store.dart';
 import 'package:mollyfinans/domain/models.dart';
 import 'package:mollyfinans/state/app_controller.dart';
 import 'package:mollyfinans/ui/app.dart';
+import 'package:mollyfinans/ui/widgets.dart';
 import '../domain/helpers.dart';
 import '../state/app_controller_test.dart' show BrokenStore;
 
@@ -73,6 +74,16 @@ void main() {
     await t.tap(find.text('Ödendi').first);
     await t.pumpAndSettle();
     expect(c.data.entries.single.recurringId, 'r1');
+  });
+
+  testWidgets('özetteki tutarlar sağda aynı hizada biter', (t) async {
+    await open(t, MemoryAppStore(AppData(entries: [entry('a', EntryKind.income, 100, today)])));
+    final rows = find.byType(AmountRow);
+    for (var i = 0; i < 2; i++) {
+      final row = t.getRect(rows.at(i));
+      final money = t.getRect(find.descendant(of: rows.at(i), matching: find.byType(MoneyText)));
+      expect(money.right, closeTo(row.right, 0.5));
+    }
   });
 
   testWidgets('veri okunamazsa boş ekran yerine hata çıkar', (t) async {
